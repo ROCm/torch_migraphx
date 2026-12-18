@@ -73,7 +73,10 @@ def lower_aten_to_mgx(gm: torch.fx.GraphModule,
 
     log_level = min(_LOGGER.level, logging.INFO) if verbose else _LOGGER.level
     with SetLogLevel(_LOGGER, log_level):
-        for name, mod in optim_gm.named_children():
+        # Lower in execution order, so that the sample inputs of a partition
+        # come from the earlier partitions that are already lowered.
+        for name in [n.target for n in optim_gm.graph.nodes if n.op == "call_module"]:
+            mod = getattr(optim_gm, name)
             # Const folded params can show up as "child objects"
             if not isinstance(mod, torch.fx.GraphModule):
                 continue
