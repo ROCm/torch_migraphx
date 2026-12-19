@@ -21,15 +21,15 @@ class SplitAcrossPartitions(torch.nn.Module):
         return ((c + b) * 3.0).sigmoid()
 
 
-class ExpandAcrossPartitions(torch.nn.Module):
-    """e is an expand (stride 0) of y. It is an output of the first MIGraphX
+class TransposeAcrossPartitions(torch.nn.Module):
+    """t is a transpose of y. It is an output of the first MIGraphX
     partition and an input of the second one."""
 
     def forward(self, x):
         y = x * 2.0
-        e = y[:, :1, :].expand(-1, 128, -1)
-        c = torch.cummax(e, dim=-1).values
-        return ((c + e) * 3.0).sigmoid()
+        t = y.transpose(1, 2)
+        c = torch.cummax(t, dim=-1).values
+        return ((c + t) * 3.0).sigmoid()
 
 
 @pytest.fixture
@@ -47,7 +47,7 @@ def lowered_graphs(monkeypatch):
 
 
 @pytest.mark.parametrize("model",
-                         [SplitAcrossPartitions, ExpandAcrossPartitions])
+                         [SplitAcrossPartitions, TransposeAcrossPartitions])
 @pytest.mark.parametrize("use_aot", [False, True])
 def test_view_input_across_partitions(model, use_aot, lowered_graphs,
                                       default_torch_seed):
